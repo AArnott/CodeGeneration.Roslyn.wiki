@@ -24,7 +24,9 @@ To easier navigate through the convoluted area of multiple levels of builds, run
 - `[Code]Generator` is an implementation that performs the actual generation of source code given a compiled project.
 - `Consumer` is the end-user of the *framework* and *generators*
 - `[Generator]Provider` is the third party that actually provides *generator* implementation
-- `Trigger [Attribute]` is the attribute that triggers *framework's* engine and 
+- `Trigger [Attribute]` is the attribute that triggers *framework's* engine; this results in engine instantiating and invoking *trigger*-associated *generator*.
+- `original source` is the source file written manually by *consumer*
+- `generated source` is the source file created by the *CG.R*
 
 ## `ICodeGenerator`
 
@@ -107,7 +109,59 @@ The context consists of:
 
 ### Processing of `ICodeGenerator` results
 
-TODO
+`TransformAsync` method returns `Task<SyntaxList<MemberDeclarationSyntax>>`. Member declaration can be any namespace, type or type member (field, property, method etc.) - see Derived in https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.memberdeclarationsyntax?view=roslyn-dotnet
+
+The list can naturally be empty, but no matter the count, the behavior is the same.
+
+For a `ProcessingNode`, an ancestry of containing declarations is copied and the generated members are inserted as members. Ancestry is the containing types and namespaces. It's best shown on an example:
+
+- `[Trigger]` triggers a *generator* that for a given ProcessingNode that is a `ClassDeclarationSyntax` creates a copy of the class declaration but with `Generated` suffix
+- a `ClassDeclarationSyntax` of `HasTriggerGenerated` is returned from `TransformAsync` as a list item
+- the ancestry of the *trigger*-annotated class is copied and the generated class declaration is put inside the ancestry
+- `using`s are copied from the *original source*
+- ancestor-wrapped generated members are saved as *generated source*
+
+```csharp
+// File Content.cs - original source
+
+using System;
+
+namespace Some.Library
+{
+    namespace Nested.Namespace
+    {
+        internal static partial class RootContainer<T>
+        {
+            public partial struct NestedContainer
+            {
+                [Trigger]
+                private partial class HasTrigger
+                {
+
+                }
+            }
+        }
+    }
+}
+
+// File Content.xxxxx.generated.cs - generated source
+
+using System;
+
+namespace Some.Library
+{
+    namespace Nested.Namespace
+    {
+        internal static partial class RootContainer<T>
+        {
+            public partial struct NestedContainer
+            {
+                private partial class HasTriggerGenerated { }
+            }
+        }
+    }
+}
+```
 
 
 ### `IRichCodeGenerator`
