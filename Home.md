@@ -2,11 +2,8 @@ Welcome to the CodeGeneration.Roslyn wiki!
 
 ## Contents
 - [[Features]]
-- more to come
-
+- [[How it works]]
 ---
-
-🛠 Currently its' under construction 🛠
 
 Some important references:
 

@@ -2,7 +2,7 @@
 
 - [Content](#content)
 - [Prerequisites](#prerequisites)
-- [Terms](#terms)
+- [Definitions](#definitions)
 - [`ICodeGenerator`](#icodegenerator)
   - [`CodeGenerationAttributeAttribute`](#codegenerationattributeattribute)
   - [Invocation](#invocation)
@@ -16,7 +16,7 @@
 - An implementation of one of `ICodeGenerator`/`IRichCodeGenerator`
   - Any class implementing those interfaces must have a constructor that has single parameter of type `Microsoft.CodeAnalysis.AttributeData`. Otherwise an error will be raised on consumer build.
 
-## Terms
+## Definitions
 
 To easier navigate through the convoluted area of multiple levels of builds, runtimes, compilations, code, source and generation, the following expressions are defined:
 
