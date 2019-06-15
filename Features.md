@@ -1,7 +1,15 @@
 ## Content
 
-TODO
-
+- [Content](#content)
+- [Prerequisites](#prerequisites)
+- [Terms](#terms)
+- [`ICodeGenerator`](#icodegenerator)
+  - [`CodeGenerationAttributeAttribute`](#codegenerationattributeattribute)
+  - [Invocation](#invocation)
+  - [`TransformationContext`](#transformationcontext)
+  - [Processing of `ICodeGenerator` results](#processing-of-icodegenerator-results)
+  - [`IRichCodeGenerator`](#irichcodegenerator)
+  - [Processing of `IRichCodeGenerator` results](#processing-of-irichcodegenerator-results)
 
 ## Prerequisites
 
