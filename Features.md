@@ -9,7 +9,7 @@
   - [`TransformationContext`](#transformationcontext)
   - [Processing of `ICodeGenerator` results](#processing-of-icodegenerator-results)
   - [`IRichCodeGenerator`](#irichcodegenerator)
-  - [Processing of `IRichCodeGenerator` results](#processing-of-irichcodegenerator-results)
+  - [`RichGenerationResult`](#richgenerationresult)
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ To easier navigate through the convoluted area of multiple levels of builds, run
 
 ## `ICodeGenerator`
 
-This interface offers basic `TransformAsync` method which will be called by CG.R Engine. Context of the generation location is passed via `TransformationContext` parameter, and two utility parameters are provided: `IProgress` will print given diagnostics into MSBuild log, and `CancellationToken` is provided for cancellation control.
+This interface offers basic `GenerateAsync` method which will be called by CG.R Engine. Context of the generation location is passed via `TransformationContext` parameter, and two utility parameters are provided: `IProgress` will print given diagnostics into MSBuild log, and `CancellationToken` is provided for cancellation control.
 
 Implementations are the actual *generators* that will then be used in *consumer* builds.
 
@@ -95,7 +95,7 @@ The custom attribute can annotate any attribute-allowing syntax node, even a who
 
 ### Invocation
 
-The *generator* is instantiated for every applicable attribute occurrence and appropriate AttributeData is passed into it. Immediately after that the method `TransformAsync` is called.
+The *generator* is instantiated for every applicable attribute occurrence and appropriate AttributeData is passed into it. Immediately after that the method `GenerateAsync` is called.
 
 ### `TransformationContext`
 
@@ -109,14 +109,14 @@ The context consists of:
 
 ### Processing of `ICodeGenerator` results
 
-`TransformAsync` method returns `Task<SyntaxList<MemberDeclarationSyntax>>`. Member declaration can be any namespace, type or type member (field, property, method etc.) - see Derived in https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.memberdeclarationsyntax?view=roslyn-dotnet
+`GenerateAsync` method returns `Task<SyntaxList<MemberDeclarationSyntax>>`. Member declaration can be any namespace, type or type member (field, property, method etc.) - see Derived in https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.memberdeclarationsyntax?view=roslyn-dotnet
 
 The list can naturally be empty, but no matter the count, the behavior is the same.
 
 For a `ProcessingNode`, an ancestry of containing declarations is copied and the generated members are inserted as members. Ancestry is the containing types and namespaces. It's best shown on an example:
 
 - `[Trigger]` triggers a *generator* that for a given ProcessingNode that is a `ClassDeclarationSyntax` creates a copy of the class declaration but with `Generated` suffix
-- a `ClassDeclarationSyntax` of `HasTriggerGenerated` is returned from `TransformAsync` as a list item
+- a `ClassDeclarationSyntax` of `HasTriggerGenerated` is returned from `GenerateAsync` as a list item
 - the ancestry of the *trigger*-annotated class is copied and the generated class declaration is put inside the ancestry
 - `using`s are copied from the *original source*
 - ancestor-wrapped generated members are saved as *generated source*
@@ -166,9 +166,22 @@ namespace Some.Library
 
 ### `IRichCodeGenerator`
 
-TODO
+This interface was introduced late as an enhancement to better control the content of *generated source*, e.g. add `using` directives. To keep backwards compatibility, a new interface was needed. If a class implements the new contract, the new is used.
 
+Although it inherits `ICodeGenerator`, the old method won't be invoked by the up-to-date build tool. However, old versions of the tool would fall-back and call the old contract. Because of that the inheritance makes sense.
 
-### Processing of `IRichCodeGenerator` results
+The `GenerateRichAsync` has the same parameters as the old `GenerateAsync` (see [`TransformationContext`](#transformationcontext)).
 
-TODO
+The return type however is now a `Task<RichGenerationResult>`, which gives a lot more power to the *generator* *provider* - see below.
+
+### `RichGenerationResult`
+
+This struct has the following members:
+- `Externs` list of [`ExternAliasDirectiveSyntax`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.externaliasdirectivesyntax?view=roslyn-dotnet)
+- `Usings` list of [`UsingDirectiveSyntax`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.usingdirectivesyntax?view=roslyn-dotnet)
+- `AttributeLists` list of [`AttributeListSyntax`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.attributelistsyntax?view=roslyn-dotnet)
+- `Members` list of [`MemberDeclarationSyntax`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.memberdeclarationsyntax?view=roslyn-dotnet)
+
+This mirrors the content of the [`CompilationUnitSyntax`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.codeanalysis.csharp.syntax.compilationunitsyntax?view=roslyn-dotnet) and indeed, the results of rich generators are concatenated per category and become the *generated source's* compilation unit.
+
+As an implementation details, for a given *original source* file, all generators are run in order of *triggers*, their results concatenated into the four lists and made into compilation unit. That includes the simpler `ICodeGeneration`'s results, which are wrapped in ancestor declarations and added to `Members`.
