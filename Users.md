@@ -6,6 +6,7 @@ These projects offer code generators based on CodeGeneration.Roslyn
 
 * [StronglyTypedId](https://github.com/andrewlock/StronglyTypedId) - generate the boilerplate required to use strongly-typed IDs
 * [ImmutableObjectGraph](https://github.com/AArnott/ImmutableObjectGraph) - make writing immutable objects much easier
+* [Amadevus.RecordGenerator](https://github.com/amis92/RecordGenerator) - C# immutable records generator
 * [C# Functional Programming Language Extensions](https://github.com/louthy/language-ext) - make programming in C# much more reliable and change the engineer's inertia flow in the direction of declarative and functional code rather than imperative.
 
 ## Consumers
