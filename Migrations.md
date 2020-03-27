@@ -125,3 +125,4 @@ Your options are:
 2. Create a standalone meta-project that uses local folder feed with your packaged Nugets,
 so that you can `PackageReference` your own, freshly baked nugets. This requires additional
 build steps and a project outside your solution, but doesn't require `nuspec`.
+There's a sample demonstrating this approach in [samples/MetapackageSample](https://github.com/AArnott/CodeGeneration.Roslyn/tree/master/samples/MetapackageSample).
