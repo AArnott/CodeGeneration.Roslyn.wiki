@@ -2,6 +2,9 @@ This page contains instructions for migrating to new version of the library.
 
 ## v0.7
 
+For a good look at how this tooling setup looks like, read through
+[Readme](https://github.com/AArnott/CodeGeneration.Roslyn#how-to-write-your-own-code-generator).
+
 #### P2P generator (in the same solution)
 
 Scenario: you have your own generator in a project, in the same solution that you
@@ -112,3 +115,13 @@ You should also instruct your consumers that they need to change their reference
   > `dotnet add package CodeGeneration.Roslyn.Tool`
 
 And of course any packages you provide (e.g. `Pkg.Generators` and `Pkg.Attributes`).
+
+💡 You can provide a much better UX by creating a meta-package for your plugin,
+which would essentially be just a dependency container. Unfortunately, crafting such
+a package via `.csproj` in the same solution is virtually impossible, because
+`ProjectReference` to the Generator project cannot be setup in the way needed.
+Your options are:
+1. Craft a `.nuspec`-based package, manually declaring your `<dependencies>`.
+2. Create a standalone meta-project that uses local folder feed with your packaged Nugets,
+so that you can `PackageReference` your own, freshly baked nugets. This requires additional
+build steps and a project outside your solution, but doesn't require `nuspec`.
