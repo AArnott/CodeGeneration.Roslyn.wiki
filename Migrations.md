@@ -4,10 +4,17 @@ This page contains instructions for migrating to new version of the library.
 
 #### P2P generator (in the same solution)
 
-In this case, when migrating from previous versions, you need to add
-an attribute to the ProjectReference of the generator.
+Scenario: you have your own generator in a project, in the same solution that you
+use it in.
+
+For migrating the generator project, see [NuGet generator publisher](#NuGet-generator-publisher)
+and ignore packing changes.
+
+For migrating the consuming project, you need to add an attribute
+`OutputItemType="CodeGenerationRoslynPlugin"` to the ProjectReference of the generator.
 
 ```diff
+<!-- Sample.Consumer/Sample.Consumer.csproj -->
      <ProjectReference Include="..\Sample.Generator\Sample.Generator.csproj"
 +                      OutputItemType="CodeGenerationRoslynPlugin"
                        PrivateAssets="all" />
@@ -17,16 +24,22 @@ An example migration was done on the Sample project: https://github.com/AArnott/
 
 #### NuGet generator consumer
 
-As you'd not be able to manually fix an external nuget, we've provided a migration path. As it is, using older NuGet-distributed generator (plugin) should work with v0.7, although a `CGR1002` warning will be raised.
+Scenario: your project has a PackageReference (NuGet) to a generator.
 
-To fix this warning, you need to add its warning code to the list of ignored warnings, see an example below:
+If a generator targets version of CG.R < 0.7, you can still use it. Since you can't
+manually fix the NuGet package's content, we've provided a migration path; for informative
+purposes a `CGR1002` warning will be raised to make you aware of the change. Until the generator
+package you use is updated, you need to add that warning code to the list of ignored warnings.
+See an example below:
+
 ```xml
+<!-- YourConsumerProject.csproj -->
 <Project>
   <!--...-->
   <PropertyGroup>
-    <!--...-->
     <!-- Ignore CGR1002 because it's expected to be raised by legacy generators -->
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);CGR1002</MSBuildWarningsAsMessages>
+    <!--...-->
   </PropertyGroup>
 </Project>
 ```
@@ -35,5 +48,67 @@ Example usage is in Tests: https://github.com/AArnott/CodeGeneration.Roslyn/blob
 
 #### NuGet generator publisher
 
-To migrate your generator plugin to the new version, follow these steps:
-- **TODO**
+To migrate your generator plugin to the new version, use the new `Plugin.Sdk` package.
+
+> ℹ For documentation on `Sdk` element see [MSBuild Sdk Element](https://docs.microsoft.com/en-us/visualstudio/msbuild/sdk-element-msbuild?view=vs-2019).
+
+Since CG.R v0.7, generators have to target `netcoreapp2.1`, because that's the framework
+the CG.R Tool runs on (and loads the plugins).
+
+If your generator has a single TargetFramework:
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <Sdk Name="CodeGeneration.Roslyn.Plugin.Sdk" Version="{version used}" />
+  <PropertyGroup>
+    <TargetFramework>netcoreapp2.1</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Example dependency (supported since CG.R 0.7) -->
+    <PackageReference Include="Newtonsoft.Json" Version="12.0.3" />
+  </ItemGroup>
+</Project>
+```
+
+If your generator is multitargeting with TargetFrameworks (e.g.to use C#8's NRT feature),
+you need to target `netcoreapp2.1` as well as specify that this framework should be used
+for packaging the generator into NuGet via conditionally setting the 
+`PackAsCodeGenerationRoslynPlugin` property, as seen below
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <Sdk Name="CodeGeneration.Roslyn.Plugin.Sdk" Version="{version used}" />
+  <PropertyGroup>
+    <TargetFrameworks>netcoreapp2.1;netcoreapp3.1</TargetFrameworks>
+    <PackAsCodeGenerationRoslynPlugin>$(TargetFramework.Equals('netcoreapp2.1'))</PackAsCodeGenerationRoslynPlugin>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Example dependency (supported since CG.R 0.7) -->
+    <PackageReference Include="Newtonsoft.Json" Version="12.0.3" />
+  </ItemGroup>
+</Project>
+```
+
+⚠ The `Sdk` will implicitly reference the `CodeGeneration.Roslyn` package for you,
+so you can remove the reference to it in your project file.
+
+ℹ Additionally, the `Sdk` hooks into the build pipeline so that your generator works both locally,
+as well as is packaged correctly into a NuGet as expected by the CG.R Tool. You should remove all
+packaging customizations in generator project file.
+
+If you've followed instructions for
+[Packaging up your code generator for others' use](https://github.com/AArnott/CodeGeneration.Roslyn/tree/246ca6a3a01b24f2793293f03ed80e99a7ba0ed1#packaging-up-your-code-generator-for-others-use)
+in old Readmes, remove:
+* `build/{MyPackage}.props/targets` that defined `GeneratorAssemblySearchPaths`
+* dependency on `CodeGeneration.Roslyn.BuildTime` package (no longer published)
+* `<IsTool>` property - correct package path is set in Sdk
+
+Those are deprecated and the correct package setup is done by the [Sdk `props/targets`](TODO)
+
+You should also instruct your consumers that they need to change their references:
+* Remove `<DotNetCliToolReference Include="dotnet-codegen" Version="*" />`
+* Remove `<PackageReference Include="CodeGeneration.Roslyn.BuildTime" Version="*" />` if they have
+* Add `CodeGeneration.Roslyn.Tool`:
+  > `dotnet add package CodeGeneration.Roslyn.Tool`
+
+And of course any packages you provide (e.g. `Pkg.Generators` and `Pkg.Attributes`).
