@@ -23,6 +23,8 @@ For migrating the consuming project, you need to add an attribute
                        PrivateAssets="all" />
 ```
 
+You might need additional attributes there - see [Readme's Customize generator reference](https://github.com/AArnott/CodeGeneration.Roslyn#customize-generator-reference).
+
 An example migration was done on the Sample project: https://github.com/AArnott/CodeGeneration.Roslyn/commit/f69346b57e027e8fdd7a33cbfed6080e376c14cd?diff=unified
 
 #### NuGet generator consumer
