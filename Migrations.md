@@ -5,6 +5,8 @@ This page contains instructions for migrating to new version of the library.
 For a good look at how this tooling setup looks like, read through
 [Readme](https://github.com/AArnott/CodeGeneration.Roslyn#how-to-write-your-own-code-generator).
 
+For a migration of a published generator plugin, see https://github.com/amis92/RecordGenerator/pull/127
+
 #### P2P generator (in the same solution)
 
 Scenario: you have your own generator in a project, in the same solution that you
@@ -53,6 +55,8 @@ Example usage is in Tests: https://github.com/AArnott/CodeGeneration.Roslyn/blob
 
 #### NuGet generator publisher
 
+Scenario: you have a generator plugin published on NuGet.
+
 To migrate your generator plugin to the new version, use the new `Plugin.Sdk` package.
 
 > ℹ For documentation on `Sdk` element see [MSBuild Sdk Element](https://docs.microsoft.com/en-us/visualstudio/msbuild/sdk-element-msbuild?view=vs-2019).
@@ -75,24 +79,9 @@ If your generator has a single TargetFramework:
 </Project>
 ```
 
-If your generator is multitargeting with TargetFrameworks (e.g.to use C#8's NRT feature),
-you need to target `netcoreapp2.1` as well as specify that this framework should be used
-for packaging the generator into NuGet via conditionally setting the 
-`PackAsCodeGenerationRoslynPlugin` property, as seen below
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-  <Sdk Name="CodeGeneration.Roslyn.Plugin.Sdk" Version="{version used}" />
-  <PropertyGroup>
-    <TargetFrameworks>netcoreapp2.1;netcoreapp3.1</TargetFrameworks>
-    <PackAsCodeGenerationRoslynPlugin>$(TargetFramework.Equals('netcoreapp2.1'))</PackAsCodeGenerationRoslynPlugin>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <!-- Example dependency (supported since CG.R 0.7) -->
-    <PackageReference Include="Newtonsoft.Json" Version="12.0.3" />
-  </ItemGroup>
-</Project>
-```
+If your generator is multitargeting with TargetFramework**s** (e.g. to use C#8's NRT feature),
+you need to still target `netcoreapp2.1`. For details, see
+https://github.com/AArnott/CodeGeneration.Roslyn/blob/master/README.md#multitargeting-generator
 
 ⚠ The `Sdk` will implicitly reference the `CodeGeneration.Roslyn` package for you,
 so you can remove the reference to it in your project file.
@@ -108,23 +97,16 @@ in old Readmes, remove:
 * dependency on `CodeGeneration.Roslyn.BuildTime` package (no longer published)
 * `<IsTool>` property - correct package path is set in Sdk
 
-Those are deprecated and the correct package setup is done by the [Sdk `props/targets`](TODO)
+Those are deprecated and the correct package setup is done by the Plugin.Sdk.
 
 You should also instruct your consumers that they need to change their references:
 * Remove `<DotNetCliToolReference Include="dotnet-codegen" Version="*" />`
 * Remove `<PackageReference Include="CodeGeneration.Roslyn.BuildTime" Version="*" />` if they have
-* Add `CodeGeneration.Roslyn.Tool`:
+* Add `CodeGeneration.Roslyn.Tool` (if you don't provide metapackage; details below):
   > `dotnet add package CodeGeneration.Roslyn.Tool`
 
 And of course any packages you provide (e.g. `Pkg.Generators` and `Pkg.Attributes`).
 
 💡 You can provide a much better UX by creating a meta-package for your plugin,
-which would essentially be just a dependency container. Unfortunately, crafting such
-a package via `.csproj` in the same solution is virtually impossible, because
-`ProjectReference` to the Generator project cannot be setup in the way needed.
-Your options are:
-1. Craft a `.nuspec`-based package, manually declaring your `<dependencies>`.
-2. Create a standalone meta-project that uses local folder feed with your packaged Nugets,
-so that you can `PackageReference` your own, freshly baked nugets. This requires additional
-build steps and a project outside your solution, but doesn't require `nuspec`.
-There's a sample demonstrating this approach in [samples/MetapackageSample](https://github.com/AArnott/CodeGeneration.Roslyn/tree/master/samples/MetapackageSample).
+which would essentially be just a dependency container. For details see
+https://github.com/AArnott/CodeGeneration.Roslyn#create-the-metapackage
